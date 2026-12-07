@@ -8,10 +8,14 @@ Plain-English summary:
 
 Run from the repository root:
     .venv/Scripts/python -m reconciliation.parameter_crosscheck
+    .venv/Scripts/python -m reconciliation.parameter_crosscheck --workbook data/archive/<file>.xlsx
+The --workbook option checks another copy (for example an archived version) instead of
+the main workbook.
 """
 
 from __future__ import annotations
 
+import argparse
 import re
 from dataclasses import dataclass
 from pathlib import Path
@@ -86,10 +90,23 @@ def _compare_commodity_sets(settings_value, raw):
 
 
 def _compare_cem_bucket_1(settings_value, raw):
+    """raw is the first-bucket test read from the formula, for example '<1' or '<=1'.
+
+    The rule's first bucket is 'one year or less', so exactly 1.0 year must fall in it:
+    the test must be '<=' with the settings boundary.
+    """
+    m = re.fullmatch(r"(<=?)" + NUM, str(raw or ""))
+    if not m:
+        return "no", f"First-bucket test not recognised in the formula (found {raw!r})."
+    op, number = m.group(1), float(m.group(2))
+    if abs(number - float(settings_value)) > TOLERANCE:
+        return "no", f"First-bucket boundary is {number:g} years; the rule's is {settings_value} years."
+    if op == "<=":
+        return "yes", "Formula uses '<=' so exactly 1.0 year falls in bucket 1, as the rule requires."
     return "no", (
-        "Same number (1 year) but a different boundary: the rule's bucket is 'one year or less', "
-        "so exactly 1.0 year belongs in bucket 1. The workbook formula uses E5<1, which puts "
-        "exactly 1.0 year into bucket 2."
+        "Same number but a different boundary: the rule's bucket is 'one year or less', so exactly "
+        "1.0 year belongs in bucket 1. The workbook formula uses '<', which puts exactly 1.0 year "
+        "into bucket 2."
     )
 
 
@@ -188,8 +205,8 @@ def build_mapping() -> list[tuple[str, Source]]:
 
     m += [
         (CEM + "maturity_bucket_1_upper_years",
-         Source("formula", "10_CEM", "F5", r"E5<" + NUM + r",", compare=_compare_cem_bucket_1)),
-        (CEM + "maturity_bucket_2_upper_years", F("10_CEM", "F5", r"E5<=" + NUM)),
+         Source("formula", "10_CEM", "F5", r"E5(<=?\d+(?:\.\d+)?),1,", compare=_compare_cem_bucket_1)),
+        (CEM + "maturity_bucket_2_upper_years", F("10_CEM", "F5", r"E5<=" + NUM + r",2,")),
     ]
     for col_key, cells in TABLE1_CELLS.items():
         for bucket, cell in zip(TABLE1_BUCKETS, cells):
@@ -259,9 +276,9 @@ def read_workbook_version(path: Path = WORKBOOK_PATH) -> str:
     return versions[-1] if versions else "unknown"
 
 
-def build_rows(settings: Settings) -> list[dict]:
-    wb_values = openpyxl.load_workbook(WORKBOOK_PATH, data_only=True)
-    wb_formulas = openpyxl.load_workbook(WORKBOOK_PATH, data_only=False)
+def build_rows(settings: Settings, workbook_path: Path | str = WORKBOOK_PATH) -> list[dict]:
+    wb_values = openpyxl.load_workbook(workbook_path, data_only=True)
+    wb_formulas = openpyxl.load_workbook(workbook_path, data_only=False)
     mapping = build_mapping()
     mapped_keys = {k for k, _ in mapping}
     unmapped = [k for k in settings.keys() if k not in mapped_keys]
@@ -295,7 +312,8 @@ def build_rows(settings: Settings) -> list[dict]:
     return rows
 
 
-def write_markdown(rows: list[dict], settings: Settings, wb_version: str = "unknown") -> str:
+def write_markdown(rows: list[dict], settings: Settings, wb_version: str = "unknown",
+                   wb_label: str = "data/SA-CCR_Model_Representative_IHC.xlsx") -> str:
     def count(prefix):
         return sum(1 for r in rows if r["match"].startswith(prefix))
 
@@ -306,7 +324,7 @@ def write_markdown(rows: list[dict], settings: Settings, wb_version: str = "unkn
         "",
         f"- Settings: `engine/settings.toml`, rule version `{settings.rule_version}`, "
         f"eCFR up to date as of {settings.meta.get('ecfr_up_to_date_as_of', 'unknown')}.",
-        f"- Workbook: `data/SA-CCR_Model_Representative_IHC.xlsx` (read only), version {wb_version} "
+        f"- Workbook: `{wb_label}` (read only), version {wb_version} "
         "per its 14_ChangeControl tab.",
         "- Neither side has been changed to make them agree. Differences are reported, not fixed.",
         "",
@@ -338,11 +356,21 @@ def write_markdown(rows: list[dict], settings: Settings, wb_version: str = "unkn
     return "\n".join(lines)
 
 
-def main() -> None:
+def main(argv: list[str] | None = None) -> None:
+    parser = argparse.ArgumentParser(description="Cross-check settings.toml against the workbook.")
+    parser.add_argument("--workbook", default=str(WORKBOOK_PATH), help="workbook to check (default: main workbook)")
+    parser.add_argument("--output", default=str(OUTPUT_PATH), help="markdown file to write")
+    args = parser.parse_args(argv)
+    workbook = Path(args.workbook).resolve()
+    output = Path(args.output).resolve()
+    try:
+        label = workbook.relative_to(REPO_ROOT).as_posix()
+    except ValueError:
+        label = workbook.name
     settings = load_settings(strict=False)
-    rows = build_rows(settings)
-    OUTPUT_PATH.write_text(write_markdown(rows, settings, read_workbook_version()), encoding="utf-8")
-    print(f"Wrote {OUTPUT_PATH.relative_to(REPO_ROOT)} with {len(rows)} rows")
+    rows = build_rows(settings, workbook)
+    output.write_text(write_markdown(rows, settings, read_workbook_version(workbook), label), encoding="utf-8")
+    print(f"Wrote {output} with {len(rows)} rows (workbook {label})")
     for r in rows:
         if r["match"] != "yes":
             print(f"  {r['match']:45s} {r['key']}  settings={r['settings']}  workbook={r['workbook']} @ {r['cell']}")
