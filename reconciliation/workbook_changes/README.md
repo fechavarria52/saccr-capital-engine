@@ -7,7 +7,7 @@ The LibreOffice scripts that produced each corrected version of the Excel EUC, o
 | `apply_h1.py` | H1: start date after maturity, handled as a flagged assumption | 1.1 |
 | `apply_h2.py` | H2: 10-day MPOR floor on own-account cleared trades | 1.2 |
 | `apply_h3.py` | H3: Electricity inside the Energy commodity hedging set | 1.3 |
-| `apply_h4.py` | H4: CEM Table 1 columns for gold and silver | 1.4 (in progress) |
+| `apply_h4.py` | H4: CEM Table 1 columns for gold and silver | 1.4 |
 
 How they run: each script drives LibreOffice through its UNO scripting bridge, so charts and formatting in the workbook are kept. LibreOffice must be running in the background and listening on port 2002, and the scripts need LibreOffice's own Python (which provides the `uno` module), not the project `.venv`.
 

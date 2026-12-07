@@ -110,6 +110,24 @@ def _compare_cem_bucket_1(settings_value, raw):
     )
 
 
+def _bucket_test(required_op, rule_words):
+    """Build a compare for a maturity-bucket test read from a formula, e.g. '<1' or '<=5'.
+
+    Matches only when both the boundary and the comparison sign agree with the rule.
+    """
+    def compare(settings_value, raw):
+        m = re.fullmatch(r"(<=?)" + NUM, str(raw or ""))
+        if not m:
+            return "no", f"Bucket test not recognised in the formula (found {raw!r})."
+        op, number = m.group(1), float(m.group(2))
+        if abs(number - float(settings_value)) > TOLERANCE:
+            return "no", f"Formula boundary is {number:g} years; the rule's is {settings_value} years."
+        if op != required_op:
+            return "no", f"Formula uses '{op}' but the rule ({rule_words}) requires '{required_op}'."
+        return "yes", f"Formula uses '{op}{number:g}', consistent with the rule ({rule_words})."
+    return compare
+
+
 SA = "sa_ccr."
 T3 = "sa_ccr.table_3."
 CEM = "cem."
@@ -154,8 +172,13 @@ def build_mapping() -> list[tuple[str, Source]]:
         (SA + "pfe_multiplier_floor", V("1_Calibration", "B7")),
         (SA + "pfe_multiplier_exponent_denominator_factor",
          F("9_NettingSet", "P5", r"/\(" + NUM + r"\*\(1-", "Constant typed inside the multiplier formula.")),
-        (SA + "ir_bucket_1_upper_years", F("8_CalcEngine", "AG4", r"S4<" + NUM + r",")),
-        (SA + "ir_bucket_2_upper_years", F("8_CalcEngine", "AG4", r"S4<=" + NUM)),
+        # Each pattern is tied to the bucket number its test returns (",1," and ",2,").
+        (SA + "ir_bucket_1_upper_years",
+         Source("formula", "8_CalcEngine", "AG4", r"S4(<=?\d+(?:\.\d+)?),1,",
+                compare=_bucket_test("<", "AddOnIRTB1: end date of less than one year"))),
+        (SA + "ir_bucket_2_upper_years",
+         Source("formula", "8_CalcEngine", "AG4", r"S4(<=?\d+(?:\.\d+)?),2,",
+                compare=_bucket_test("<=", "TB2: one to five years; TB3: more than five years"))),
         (SA + "ir_correlation_bucket_1_2", V("5_Corr_HedgingSets", "C13",
             "Also typed as 1.4 (=2 x 0.7) inside 8a_AddOnGrids!G5 formula.")),
         (SA + "ir_correlation_bucket_2_3", V("5_Corr_HedgingSets", "D14",
@@ -211,8 +234,9 @@ def build_mapping() -> list[tuple[str, Source]]:
     for col_key, cells in TABLE1_CELLS.items():
         for bucket, cell in zip(TABLE1_BUCKETS, cells):
             m.append((f"{T1}{col_key}.{bucket}", V("7_Buckets", cell)))
-    for bucket in TABLE1_BUCKETS:
-        m.append((f"{T1}precious_metals_except_gold.{bucket}", NONE("Workbook has no precious metals column.")))
+    # Workbook v1.4 (audit finding H4): precious metals (except gold) rows PM_1 to PM_3.
+    for bucket, cell in zip(TABLE1_BUCKETS, ("D21", "D22", "D23")):
+        m.append((f"{T1}precious_metals_except_gold.{bucket}", V("7_Buckets", cell)))
     m += [
         (CEM + "interest_rate_reset_minimum_conversion_factor", NONE()),
         (CEM + "netting_gross_weight", F("11_Comparison", "H5", r"=" + NUM + r"\*D5")),
