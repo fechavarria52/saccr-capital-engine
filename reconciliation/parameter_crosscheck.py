@@ -156,6 +156,9 @@ def build_mapping() -> list[tuple[str, Source]]:
         (SA + "maturity_factor_margined_business_days_per_year", V("1_Calibration", "B8")),
         (SA + "mpor_floor_business_days_not_client_facing", V("6_MPOR_MF", "B7")),
         (SA + "mpor_floor_business_days_client_facing", V("6_MPOR_MF", "B6")),
+        # Workbook v1.2 (audit finding H2): floors held as inputs on 1_Calibration and used by 8_CalcEngine!AL.
+        (SA + "mpor_floor_business_days_not_client_facing", V("1_Calibration", "B15")),
+        (SA + "mpor_floor_business_days_client_facing", V("1_Calibration", "B16")),
         (SA + "mpor_remargining_adjustment_business_days",
          NONE("Workbook uses MPOR as given per trade; no re-margining periodicity adjustment.")),
         (SA + "mpor_large_netting_set_trade_threshold", T("6_MPOR_MF", "A8", r">([\d,]+)")),
@@ -239,6 +242,19 @@ def read_workbook_value(src: Source, wb_values, wb_formulas) -> tuple[Any, str]:
     return (match.group(1).replace(",", "") if match else None), where
 
 
+def read_workbook_version(path: Path = WORKBOOK_PATH) -> str:
+    """Latest version number on the workbook's 14_ChangeControl tab."""
+    wb = openpyxl.load_workbook(path, read_only=True, data_only=True)
+    try:
+        if "14_ChangeControl" not in wb.sheetnames:
+            return "unknown"
+        versions = [str(r[0]) for r in wb["14_ChangeControl"].iter_rows(values_only=True)
+                    if r and r[0] is not None and re.fullmatch(r"\d+(\.\d+)*", str(r[0]).strip())]
+    finally:
+        wb.close()
+    return versions[-1] if versions else "unknown"
+
+
 def build_rows(settings: Settings) -> list[dict]:
     wb_values = openpyxl.load_workbook(WORKBOOK_PATH, data_only=True)
     wb_formulas = openpyxl.load_workbook(WORKBOOK_PATH, data_only=False)
@@ -275,7 +291,7 @@ def build_rows(settings: Settings) -> list[dict]:
     return rows
 
 
-def write_markdown(rows: list[dict], settings: Settings) -> str:
+def write_markdown(rows: list[dict], settings: Settings, wb_version: str = "unknown") -> str:
     def count(prefix):
         return sum(1 for r in rows if r["match"].startswith(prefix))
 
@@ -286,7 +302,8 @@ def write_markdown(rows: list[dict], settings: Settings) -> str:
         "",
         f"- Settings: `engine/settings.toml`, rule version `{settings.rule_version}`, "
         f"eCFR up to date as of {settings.meta.get('ecfr_up_to_date_as_of', 'unknown')}.",
-        "- Workbook: `data/SA-CCR_Model_Representative_IHC.xlsx` (read only).",
+        f"- Workbook: `data/SA-CCR_Model_Representative_IHC.xlsx` (read only), version {wb_version} "
+        "per its 14_ChangeControl tab.",
         "- Neither side has been changed to make them agree. Differences are reported, not fixed.",
         "",
         "## Summary",
@@ -320,7 +337,7 @@ def write_markdown(rows: list[dict], settings: Settings) -> str:
 def main() -> None:
     settings = load_settings(strict=False)
     rows = build_rows(settings)
-    OUTPUT_PATH.write_text(write_markdown(rows, settings), encoding="utf-8")
+    OUTPUT_PATH.write_text(write_markdown(rows, settings, read_workbook_version()), encoding="utf-8")
     print(f"Wrote {OUTPUT_PATH.relative_to(REPO_ROOT)} with {len(rows)} rows")
     for r in rows:
         if r["match"] != "yes":

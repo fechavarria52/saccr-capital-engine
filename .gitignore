@@ -28,3 +28,8 @@ runs/*
 Thumbs.db
 .vscode/
 .idea/
+
+# Proposal PDFs and reference copies (not tracked)
+docs/PROPOSED 2026-03-27 ERBA NPR 91 FR 14952.pdf
+docs/PROPOSED 2026-03-27 Standardized Approach NPR 91 FR 15332.pdf
+docs/reference/
