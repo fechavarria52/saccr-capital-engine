@@ -10,7 +10,7 @@ A US counterparty credit risk capital engine implementing SA-CCR (12 CFR 217.132
 
 ## Status
 
-Step 1 of 6: repository set up. See [docs/plan.md](docs/plan.md).
+Step 2a of 6: settings and trade loader. See [docs/plan.md](docs/plan.md).
 
 ## Disclaimer
 

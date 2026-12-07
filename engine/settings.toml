@@ -1,0 +1,695 @@
+# =============================================================================
+# engine/settings.toml: supervisory parameters for SA-CCR and CEM
+# =============================================================================
+#
+# What this file is, in plain English:
+#   This is the single home for every number the regulation fixes (the
+#   "supervisory parameters"), such as supervisory factors, correlations,
+#   option volatilities, alpha, maturity factor inputs and CEM conversion
+#   factors. The Python engine reads these values from here. No supervisory
+#   number may be typed directly into calculation code.
+#
+# How each entry is laid out:
+#   value     = the number (or list) the engine will use, as a decimal.
+#               Percentages in the rule are converted, so "0.50 percent"
+#               becomes 0.005.
+#   rule_text = the exact wording or table entry in the regulation, so a
+#               reviewer can compare it with the source by eye.
+#   citation  = where in 12 CFR the value comes from (paragraph or table row).
+#   status    = SOURCED         taken from the eCFR text listed below
+#               TO_VERIFY       not yet confirmed from the eCFR; value is left
+#                               empty and the engine refuses to use it
+#               NOT_APPLICABLE  the rule shows "N/A" for this cell
+#
+# Source:
+#   eCFR Title 12, Part 217, sections 217.132 and 217.34, downloaded from the
+#   ecfr.gov versioner API (a web service that returns the official text),
+#   version up to date as of 2026-12-03.
+#   https://www.ecfr.gov/current/title-12/section-217.132
+#   https://www.ecfr.gov/current/title-12/section-217.34
+#
+# Why some values are TO_VERIFY:
+#   In the eCFR, several SA-CCR formulas are published only as images (the PFE
+#   multiplier, interest rate Formula 1, supervisory duration, the maturity
+#   factor formulas, the option delta formulas in Table 2, and the CDO tranche
+#   delta). ecfr.gov blocked automated download of those images, so the
+#   constants inside them could not be read from the source. They are left
+#   empty until a person confirms them from the official text. When checking
+#   each image, also note any further constant it contains (for example a
+#   floor or cap) and add it here.
+#
+# Rule versions:
+#   Everything below sits under "us_final_rule_current". Later rule versions,
+#   such as the March 2026 capital proposals (not final), can be added beside
+#   it as separate top-level keys for the rule-change impact agent.
+# =============================================================================
+
+[us_final_rule_current.meta]
+description = "US final rule as currently in force: 12 CFR 217.132 (SA-CCR) and 12 CFR 217.34 (CEM)"
+source = "eCFR Title 12 Part 217, ecfr.gov versioner API"
+ecfr_up_to_date_as_of = "2026-12-03"
+
+# -----------------------------------------------------------------------------
+# SA-CCR: 12 CFR 217.132(c)
+# -----------------------------------------------------------------------------
+
+[us_final_rule_current.sa_ccr.asset_classes]
+value = ["interest_rate", "exchange_rate", "credit", "equity", "commodity"]
+rule_text = "Hedging set definitions for interest rate, exchange rate, credit, equity and commodity derivative contracts"
+citation = "12 CFR 217.132(c)(2)(iii)(A)-(E)"
+status = "SOURCED"
+
+[us_final_rule_current.sa_ccr.commodity_hedging_set_categories]
+value = ["energy", "metal", "agricultural", "other"]
+rule_text = "commodity categories: Energy, metal, agricultural, or other commodities"
+citation = "12 CFR 217.132(c)(2)(iii)(E)"
+status = "SOURCED"
+
+# --- Exposure amount (alpha) ---
+
+[us_final_rule_current.sa_ccr.alpha]
+value = 1.4
+rule_text = "equal to 1.4 multiplied by the sum of the replacement cost ... and the potential future exposure"
+citation = "12 CFR 217.132(c)(5)(i)"
+status = "SOURCED"
+
+[us_final_rule_current.sa_ccr.alpha_commercial_end_user]
+value = 1.0
+rule_text = "netting set in which the counterparty is a commercial end-user is equal to the sum of replacement cost ... and the potential future exposure (no 1.4 multiplier)"
+citation = "12 CFR 217.132(c)(5)(iv)"
+status = "SOURCED"
+
+# --- PFE multiplier ---
+
+[us_final_rule_current.sa_ccr.pfe_multiplier_floor]
+value = ""
+rule_text = "PFE multiplier formula is published as an image (er24ja20.026); image download was blocked"
+citation = "12 CFR 217.132(c)(7)(i)"
+status = "TO_VERIFY"
+
+[us_final_rule_current.sa_ccr.pfe_multiplier_exponent_denominator_factor]
+value = ""
+rule_text = "the constant multiplying (1 - floor) x A in the denominator of the exponent; formula image er24ja20.026 not readable"
+citation = "12 CFR 217.132(c)(7)(i)"
+status = "TO_VERIFY"
+
+# --- Interest rate hedging set: maturity buckets and Formula 1 correlations ---
+
+[us_final_rule_current.sa_ccr.ir_bucket_1_upper_years]
+value = 1.0
+rule_text = "AddOnIRTB1: end date of less than one year from the present date"
+citation = "12 CFR 217.132(c)(8)(i)"
+status = "SOURCED"
+
+[us_final_rule_current.sa_ccr.ir_bucket_2_upper_years]
+value = 5.0
+rule_text = "AddOnIRTB2: end date of one to five years; AddOnIRTB3: more than five years"
+citation = "12 CFR 217.132(c)(8)(i)"
+status = "SOURCED"
+
+[us_final_rule_current.sa_ccr.ir_correlation_bucket_1_2]
+value = ""
+rule_text = "Formula 1 is published as an image (er24ja20.027); image download was blocked"
+citation = "12 CFR 217.132(c)(8)(i)(A)"
+status = "TO_VERIFY"
+
+[us_final_rule_current.sa_ccr.ir_correlation_bucket_2_3]
+value = ""
+rule_text = "Formula 1 is published as an image (er24ja20.027); image download was blocked"
+citation = "12 CFR 217.132(c)(8)(i)(A)"
+status = "TO_VERIFY"
+
+[us_final_rule_current.sa_ccr.ir_correlation_bucket_1_3]
+value = ""
+rule_text = "Formula 1 is published as an image (er24ja20.027); image download was blocked"
+citation = "12 CFR 217.132(c)(8)(i)(A)"
+status = "TO_VERIFY"
+
+# --- Supervisory duration (interest rate and credit adjusted notional) ---
+
+[us_final_rule_current.sa_ccr.supervisory_duration_rate]
+value = ""
+rule_text = "supervisory duration formula is published as an image (er17se20.013); image download was blocked"
+citation = "12 CFR 217.132(c)(9)(ii)(A)(1)"
+status = "TO_VERIFY"
+
+[us_final_rule_current.sa_ccr.supervisory_duration_business_days_per_year]
+value = ""
+rule_text = "S and E are measured in business days; the conversion to years is inside image er17se20.013"
+citation = "12 CFR 217.132(c)(9)(ii)(A)(1)"
+status = "TO_VERIFY"
+
+# --- Supervisory delta ---
+
+[us_final_rule_current.sa_ccr.delta_linear_long]
+value = 1
+rule_text = "the supervisory delta adjustment is 1 if the fair value of the derivative contract increases when the value of the primary risk factor increases"
+citation = "12 CFR 217.132(c)(9)(iii)(A)"
+status = "SOURCED"
+
+[us_final_rule_current.sa_ccr.delta_linear_short]
+value = -1
+rule_text = "and -1 if the fair value of the derivative contract decreases when the value of the primary risk factor increases"
+citation = "12 CFR 217.132(c)(9)(iii)(A)"
+status = "SOURCED"
+
+[us_final_rule_current.sa_ccr.option_lambda_shift]
+value = 0.001
+rule_text = "lambda = max{-L + 0.1%, 0}"
+citation = "12 CFR 217.132(c)(9)(iii)(B)(2)(v)"
+status = "SOURCED"
+
+[us_final_rule_current.sa_ccr.binary_option_lower_strike_multiplier]
+value = 0.95
+rule_text = "strikes set equal to 0.95 * K and 1.05 * K"
+citation = "12 CFR 217.132(c)(9)(v)(A)"
+status = "SOURCED"
+
+[us_final_rule_current.sa_ccr.binary_option_upper_strike_multiplier]
+value = 1.05
+rule_text = "strikes set equal to 0.95 * K and 1.05 * K"
+citation = "12 CFR 217.132(c)(9)(v)(A)"
+status = "SOURCED"
+
+# --- Maturity factor: margined (subject to a variation margin agreement) ---
+
+[us_final_rule_current.sa_ccr.maturity_factor_margined_coefficient]
+value = ""
+rule_text = "margined maturity factor formula is published as an image (er24ja20.033); image download was blocked"
+citation = "12 CFR 217.132(c)(9)(iv)(A)(1)"
+status = "TO_VERIFY"
+
+[us_final_rule_current.sa_ccr.maturity_factor_margined_business_days_per_year]
+value = ""
+rule_text = "MPOR is in business days; the conversion to years is inside image er24ja20.033"
+citation = "12 CFR 217.132(c)(9)(iv)(A)(1)"
+status = "TO_VERIFY"
+
+# --- Margin period of risk (MPOR) floors ---
+
+[us_final_rule_current.sa_ccr.mpor_floor_business_days_not_client_facing]
+value = 10
+rule_text = "MPOR cannot be less than ten business days plus the periodicity of re-margining expressed in business days minus one business day"
+citation = "12 CFR 217.132(c)(9)(iv)(A)(2)(i)"
+status = "SOURCED"
+
+[us_final_rule_current.sa_ccr.mpor_floor_business_days_client_facing]
+value = 5
+rule_text = "cannot be less than five business days plus the periodicity of re-margining expressed in business days minus one business day"
+citation = "12 CFR 217.132(c)(9)(iv)(A)(2)(ii)"
+status = "SOURCED"
+
+[us_final_rule_current.sa_ccr.mpor_remargining_adjustment_business_days]
+value = -1
+rule_text = "plus the periodicity of re-margining expressed in business days minus one business day"
+citation = "12 CFR 217.132(c)(9)(iv)(A)(2)(i)-(ii)"
+status = "SOURCED"
+
+[us_final_rule_current.sa_ccr.mpor_large_netting_set_trade_threshold]
+value = 5000
+rule_text = "netting set that is composed of more than 5,000 derivative contracts that are not cleared transactions"
+citation = "12 CFR 217.132(c)(9)(iv)(A)(2)(iii)"
+status = "SOURCED"
+
+[us_final_rule_current.sa_ccr.mpor_floor_business_days_large_or_illiquid]
+value = 20
+rule_text = "MPOR cannot be less than twenty business days"
+citation = "12 CFR 217.132(c)(9)(iv)(A)(2)(iii)"
+status = "SOURCED"
+
+[us_final_rule_current.sa_ccr.mpor_dispute_count_threshold]
+value = 2
+rule_text = "netting set subject to more than two outstanding disputes over margin"
+citation = "12 CFR 217.132(c)(9)(iv)(A)(3)"
+status = "SOURCED"
+
+[us_final_rule_current.sa_ccr.mpor_dispute_lookback_quarters]
+value = 2
+rule_text = "that lasted longer than the MPOR over the previous two quarters"
+citation = "12 CFR 217.132(c)(9)(iv)(A)(3)"
+status = "SOURCED"
+
+[us_final_rule_current.sa_ccr.mpor_dispute_floor_multiplier]
+value = 2
+rule_text = "the applicable floor is twice the amount provided"
+citation = "12 CFR 217.132(c)(9)(iv)(A)(3)"
+status = "SOURCED"
+
+# --- Maturity factor: unmargined ---
+
+[us_final_rule_current.sa_ccr.maturity_floor_business_days_unmargined]
+value = 10
+rule_text = "M equals the greater of 10 business days and the remaining maturity of the contract, as measured in business days"
+citation = "12 CFR 217.132(c)(9)(iv)(B)"
+status = "SOURCED"
+
+[us_final_rule_current.sa_ccr.maturity_factor_unmargined_cap_business_days]
+value = ""
+rule_text = "unmargined maturity factor formula is published as an image (er24ja20.034); image download was blocked"
+citation = "12 CFR 217.132(c)(9)(iv)(B)"
+status = "TO_VERIFY"
+
+[us_final_rule_current.sa_ccr.maturity_factor_unmargined_business_days_per_year]
+value = ""
+rule_text = "the conversion of M to years is inside image er24ja20.034"
+citation = "12 CFR 217.132(c)(9)(iv)(B)"
+status = "TO_VERIFY"
+
+# --- Table 3 footnote 1: basis and volatility hedging sets ---
+
+[us_final_rule_current.sa_ccr.basis_supervisory_factor_multiplier]
+value = 0.5
+rule_text = "the applicable supervisory factor for basis derivative contract hedging sets is equal to one-half of the supervisory factor provided in this Table 3"
+citation = "12 CFR 217.132, Table 3, footnote 1"
+status = "SOURCED"
+
+[us_final_rule_current.sa_ccr.volatility_supervisory_factor_multiplier]
+value = 5
+rule_text = "the applicable supervisory factor for volatility derivative contract hedging sets is equal to 5 times the supervisory factor provided in this Table 3"
+citation = "12 CFR 217.132, Table 3, footnote 1"
+status = "SOURCED"
+
+# --- Table 3 to 217.132: supervisory option volatility, correlation, factor ---
+# Table 3 shows percentages; values below are decimals.
+
+[us_final_rule_current.sa_ccr.table_3.interest_rate.supervisory_option_volatility]
+value = 0.50
+rule_text = "50 percent"
+citation = "12 CFR 217.132, Table 3, row: Interest rate"
+status = "SOURCED"
+
+[us_final_rule_current.sa_ccr.table_3.interest_rate.supervisory_correlation]
+value = "N/A"
+rule_text = "N/A"
+citation = "12 CFR 217.132, Table 3, row: Interest rate"
+status = "NOT_APPLICABLE"
+
+[us_final_rule_current.sa_ccr.table_3.interest_rate.supervisory_factor]
+value = 0.005
+rule_text = "0.50 percent"
+citation = "12 CFR 217.132, Table 3, row: Interest rate"
+status = "SOURCED"
+
+[us_final_rule_current.sa_ccr.table_3.exchange_rate.supervisory_option_volatility]
+value = 0.15
+rule_text = "15 percent"
+citation = "12 CFR 217.132, Table 3, row: Exchange rate"
+status = "SOURCED"
+
+[us_final_rule_current.sa_ccr.table_3.exchange_rate.supervisory_correlation]
+value = "N/A"
+rule_text = "N/A"
+citation = "12 CFR 217.132, Table 3, row: Exchange rate"
+status = "NOT_APPLICABLE"
+
+[us_final_rule_current.sa_ccr.table_3.exchange_rate.supervisory_factor]
+value = 0.04
+rule_text = "4.0 percent"
+citation = "12 CFR 217.132, Table 3, row: Exchange rate"
+status = "SOURCED"
+
+[us_final_rule_current.sa_ccr.table_3.credit_single_name_investment_grade.supervisory_option_volatility]
+value = 1.00
+rule_text = "100 percent"
+citation = "12 CFR 217.132, Table 3, row: Credit, single name, Investment grade"
+status = "SOURCED"
+
+[us_final_rule_current.sa_ccr.table_3.credit_single_name_investment_grade.supervisory_correlation]
+value = 0.50
+rule_text = "50 percent"
+citation = "12 CFR 217.132, Table 3, row: Credit, single name, Investment grade"
+status = "SOURCED"
+
+[us_final_rule_current.sa_ccr.table_3.credit_single_name_investment_grade.supervisory_factor]
+value = 0.0046
+rule_text = "0.46 percent"
+citation = "12 CFR 217.132, Table 3, row: Credit, single name, Investment grade"
+status = "SOURCED"
+
+[us_final_rule_current.sa_ccr.table_3.credit_single_name_speculative_grade.supervisory_option_volatility]
+value = 1.00
+rule_text = "100 percent"
+citation = "12 CFR 217.132, Table 3, row: Credit, single name, Speculative grade"
+status = "SOURCED"
+
+[us_final_rule_current.sa_ccr.table_3.credit_single_name_speculative_grade.supervisory_correlation]
+value = 0.50
+rule_text = "50 percent"
+citation = "12 CFR 217.132, Table 3, row: Credit, single name, Speculative grade"
+status = "SOURCED"
+
+[us_final_rule_current.sa_ccr.table_3.credit_single_name_speculative_grade.supervisory_factor]
+value = 0.013
+rule_text = "1.3 percent"
+citation = "12 CFR 217.132, Table 3, row: Credit, single name, Speculative grade"
+status = "SOURCED"
+
+[us_final_rule_current.sa_ccr.table_3.credit_single_name_sub_speculative_grade.supervisory_option_volatility]
+value = 1.00
+rule_text = "100 percent"
+citation = "12 CFR 217.132, Table 3, row: Credit, single name, Sub-speculative grade"
+status = "SOURCED"
+
+[us_final_rule_current.sa_ccr.table_3.credit_single_name_sub_speculative_grade.supervisory_correlation]
+value = 0.50
+rule_text = "50 percent"
+citation = "12 CFR 217.132, Table 3, row: Credit, single name, Sub-speculative grade"
+status = "SOURCED"
+
+[us_final_rule_current.sa_ccr.table_3.credit_single_name_sub_speculative_grade.supervisory_factor]
+value = 0.06
+rule_text = "6.0 percent"
+citation = "12 CFR 217.132, Table 3, row: Credit, single name, Sub-speculative grade"
+status = "SOURCED"
+
+[us_final_rule_current.sa_ccr.table_3.credit_index_investment_grade.supervisory_option_volatility]
+value = 0.80
+rule_text = "80 percent"
+citation = "12 CFR 217.132, Table 3, row: Credit, index, Investment Grade"
+status = "SOURCED"
+
+[us_final_rule_current.sa_ccr.table_3.credit_index_investment_grade.supervisory_correlation]
+value = 0.80
+rule_text = "80 percent"
+citation = "12 CFR 217.132, Table 3, row: Credit, index, Investment Grade"
+status = "SOURCED"
+
+[us_final_rule_current.sa_ccr.table_3.credit_index_investment_grade.supervisory_factor]
+value = 0.0038
+rule_text = "0.38 percent"
+citation = "12 CFR 217.132, Table 3, row: Credit, index, Investment Grade"
+status = "SOURCED"
+
+[us_final_rule_current.sa_ccr.table_3.credit_index_speculative_grade.supervisory_option_volatility]
+value = 0.80
+rule_text = "80 percent"
+citation = "12 CFR 217.132, Table 3, row: Credit, index, Speculative Grade"
+status = "SOURCED"
+
+[us_final_rule_current.sa_ccr.table_3.credit_index_speculative_grade.supervisory_correlation]
+value = 0.80
+rule_text = "80 percent"
+citation = "12 CFR 217.132, Table 3, row: Credit, index, Speculative Grade"
+status = "SOURCED"
+
+[us_final_rule_current.sa_ccr.table_3.credit_index_speculative_grade.supervisory_factor]
+value = 0.0106
+rule_text = "1.06 percent"
+citation = "12 CFR 217.132, Table 3, row: Credit, index, Speculative Grade"
+status = "SOURCED"
+
+[us_final_rule_current.sa_ccr.table_3.equity_single_name.supervisory_option_volatility]
+value = 1.20
+rule_text = "120 percent"
+citation = "12 CFR 217.132, Table 3, row: Equity, single name"
+status = "SOURCED"
+
+[us_final_rule_current.sa_ccr.table_3.equity_single_name.supervisory_correlation]
+value = 0.50
+rule_text = "50 percent"
+citation = "12 CFR 217.132, Table 3, row: Equity, single name"
+status = "SOURCED"
+
+[us_final_rule_current.sa_ccr.table_3.equity_single_name.supervisory_factor]
+value = 0.32
+rule_text = "32 percent"
+citation = "12 CFR 217.132, Table 3, row: Equity, single name"
+status = "SOURCED"
+
+[us_final_rule_current.sa_ccr.table_3.equity_index.supervisory_option_volatility]
+value = 0.75
+rule_text = "75 percent"
+citation = "12 CFR 217.132, Table 3, row: Equity, index"
+status = "SOURCED"
+
+[us_final_rule_current.sa_ccr.table_3.equity_index.supervisory_correlation]
+value = 0.80
+rule_text = "80 percent"
+citation = "12 CFR 217.132, Table 3, row: Equity, index"
+status = "SOURCED"
+
+[us_final_rule_current.sa_ccr.table_3.equity_index.supervisory_factor]
+value = 0.20
+rule_text = "20 percent"
+citation = "12 CFR 217.132, Table 3, row: Equity, index"
+status = "SOURCED"
+
+[us_final_rule_current.sa_ccr.table_3.commodity_energy_electricity.supervisory_option_volatility]
+value = 1.50
+rule_text = "150 percent"
+citation = "12 CFR 217.132, Table 3, row: Commodity, Energy, Electricity"
+status = "SOURCED"
+
+[us_final_rule_current.sa_ccr.table_3.commodity_energy_electricity.supervisory_correlation]
+value = 0.40
+rule_text = "40 percent"
+citation = "12 CFR 217.132, Table 3, row: Commodity, Energy, Electricity"
+status = "SOURCED"
+
+[us_final_rule_current.sa_ccr.table_3.commodity_energy_electricity.supervisory_factor]
+value = 0.40
+rule_text = "40 percent"
+citation = "12 CFR 217.132, Table 3, row: Commodity, Energy, Electricity"
+status = "SOURCED"
+
+[us_final_rule_current.sa_ccr.table_3.commodity_energy_other.supervisory_option_volatility]
+value = 0.70
+rule_text = "70 percent"
+citation = "12 CFR 217.132, Table 3, row: Commodity, Energy, Other"
+status = "SOURCED"
+
+[us_final_rule_current.sa_ccr.table_3.commodity_energy_other.supervisory_correlation]
+value = 0.40
+rule_text = "40 percent"
+citation = "12 CFR 217.132, Table 3, row: Commodity, Energy, Other"
+status = "SOURCED"
+
+[us_final_rule_current.sa_ccr.table_3.commodity_energy_other.supervisory_factor]
+value = 0.18
+rule_text = "18 percent"
+citation = "12 CFR 217.132, Table 3, row: Commodity, Energy, Other"
+status = "SOURCED"
+
+[us_final_rule_current.sa_ccr.table_3.commodity_metals.supervisory_option_volatility]
+value = 0.70
+rule_text = "70 percent"
+citation = "12 CFR 217.132, Table 3, row: Commodity, Metals"
+status = "SOURCED"
+
+[us_final_rule_current.sa_ccr.table_3.commodity_metals.supervisory_correlation]
+value = 0.40
+rule_text = "40 percent"
+citation = "12 CFR 217.132, Table 3, row: Commodity, Metals"
+status = "SOURCED"
+
+[us_final_rule_current.sa_ccr.table_3.commodity_metals.supervisory_factor]
+value = 0.18
+rule_text = "18 percent"
+citation = "12 CFR 217.132, Table 3, row: Commodity, Metals"
+status = "SOURCED"
+
+[us_final_rule_current.sa_ccr.table_3.commodity_agricultural.supervisory_option_volatility]
+value = 0.70
+rule_text = "70 percent"
+citation = "12 CFR 217.132, Table 3, row: Commodity, Agricultural"
+status = "SOURCED"
+
+[us_final_rule_current.sa_ccr.table_3.commodity_agricultural.supervisory_correlation]
+value = 0.40
+rule_text = "40 percent"
+citation = "12 CFR 217.132, Table 3, row: Commodity, Agricultural"
+status = "SOURCED"
+
+[us_final_rule_current.sa_ccr.table_3.commodity_agricultural.supervisory_factor]
+value = 0.18
+rule_text = "18 percent"
+citation = "12 CFR 217.132, Table 3, row: Commodity, Agricultural"
+status = "SOURCED"
+
+[us_final_rule_current.sa_ccr.table_3.commodity_other.supervisory_option_volatility]
+value = 0.70
+rule_text = "70 percent"
+citation = "12 CFR 217.132, Table 3, row: Commodity, Other"
+status = "SOURCED"
+
+[us_final_rule_current.sa_ccr.table_3.commodity_other.supervisory_correlation]
+value = 0.40
+rule_text = "40 percent"
+citation = "12 CFR 217.132, Table 3, row: Commodity, Other"
+status = "SOURCED"
+
+[us_final_rule_current.sa_ccr.table_3.commodity_other.supervisory_factor]
+value = 0.18
+rule_text = "18 percent"
+citation = "12 CFR 217.132, Table 3, row: Commodity, Other"
+status = "SOURCED"
+
+# -----------------------------------------------------------------------------
+# CEM: 12 CFR 217.34
+# -----------------------------------------------------------------------------
+
+[us_final_rule_current.cem.maturity_bucket_1_upper_years]
+value = 1.0
+rule_text = "Remaining maturity: One year or less"
+citation = "12 CFR 217.34, Table 1, row: One year or less"
+status = "SOURCED"
+
+[us_final_rule_current.cem.maturity_bucket_2_upper_years]
+value = 5.0
+rule_text = "Greater than one year and less than or equal to five years; Greater than five years"
+citation = "12 CFR 217.34, Table 1, row: Greater than one year and less than or equal to five years"
+status = "SOURCED"
+
+# --- Table 1 to 217.34: conversion factor matrix ---
+
+[us_final_rule_current.cem.table_1.interest_rate.one_year_or_less]
+value = 0.00
+rule_text = "0.00"
+citation = "12 CFR 217.34, Table 1, column: Interest rate, row: One year or less"
+status = "SOURCED"
+
+[us_final_rule_current.cem.table_1.interest_rate.over_one_to_five_years]
+value = 0.005
+rule_text = "0.005"
+citation = "12 CFR 217.34, Table 1, column: Interest rate, row: Greater than one year and less than or equal to five years"
+status = "SOURCED"
+
+[us_final_rule_current.cem.table_1.interest_rate.over_five_years]
+value = 0.015
+rule_text = "0.015"
+citation = "12 CFR 217.34, Table 1, column: Interest rate, row: Greater than five years"
+status = "SOURCED"
+
+[us_final_rule_current.cem.table_1.foreign_exchange_and_gold.one_year_or_less]
+value = 0.01
+rule_text = "0.01"
+citation = "12 CFR 217.34, Table 1, column: Foreign exchange rate and gold, row: One year or less"
+status = "SOURCED"
+
+[us_final_rule_current.cem.table_1.foreign_exchange_and_gold.over_one_to_five_years]
+value = 0.05
+rule_text = "0.05"
+citation = "12 CFR 217.34, Table 1, column: Foreign exchange rate and gold, row: Greater than one year and less than or equal to five years"
+status = "SOURCED"
+
+[us_final_rule_current.cem.table_1.foreign_exchange_and_gold.over_five_years]
+value = 0.075
+rule_text = "0.075"
+citation = "12 CFR 217.34, Table 1, column: Foreign exchange rate and gold, row: Greater than five years"
+status = "SOURCED"
+
+[us_final_rule_current.cem.table_1.credit_investment_grade.one_year_or_less]
+value = 0.05
+rule_text = "0.05"
+citation = "12 CFR 217.34, Table 1, column: Credit (investment grade reference asset), row: One year or less"
+status = "SOURCED"
+
+[us_final_rule_current.cem.table_1.credit_investment_grade.over_one_to_five_years]
+value = 0.05
+rule_text = "0.05"
+citation = "12 CFR 217.34, Table 1, column: Credit (investment grade reference asset), row: Greater than one year and less than or equal to five years"
+status = "SOURCED"
+
+[us_final_rule_current.cem.table_1.credit_investment_grade.over_five_years]
+value = 0.05
+rule_text = "0.05"
+citation = "12 CFR 217.34, Table 1, column: Credit (investment grade reference asset), row: Greater than five years"
+status = "SOURCED"
+
+[us_final_rule_current.cem.table_1.credit_non_investment_grade.one_year_or_less]
+value = 0.10
+rule_text = "0.10"
+citation = "12 CFR 217.34, Table 1, column: Credit (non-investment-grade reference asset), row: One year or less"
+status = "SOURCED"
+
+[us_final_rule_current.cem.table_1.credit_non_investment_grade.over_one_to_five_years]
+value = 0.10
+rule_text = "0.10"
+citation = "12 CFR 217.34, Table 1, column: Credit (non-investment-grade reference asset), row: Greater than one year and less than or equal to five years"
+status = "SOURCED"
+
+[us_final_rule_current.cem.table_1.credit_non_investment_grade.over_five_years]
+value = 0.10
+rule_text = "0.10"
+citation = "12 CFR 217.34, Table 1, column: Credit (non-investment-grade reference asset), row: Greater than five years"
+status = "SOURCED"
+
+[us_final_rule_current.cem.table_1.equity.one_year_or_less]
+value = 0.06
+rule_text = "0.06"
+citation = "12 CFR 217.34, Table 1, column: Equity, row: One year or less"
+status = "SOURCED"
+
+[us_final_rule_current.cem.table_1.equity.over_one_to_five_years]
+value = 0.08
+rule_text = "0.08"
+citation = "12 CFR 217.34, Table 1, column: Equity, row: Greater than one year and less than or equal to five years"
+status = "SOURCED"
+
+[us_final_rule_current.cem.table_1.equity.over_five_years]
+value = 0.10
+rule_text = "0.10"
+citation = "12 CFR 217.34, Table 1, column: Equity, row: Greater than five years"
+status = "SOURCED"
+
+[us_final_rule_current.cem.table_1.precious_metals_except_gold.one_year_or_less]
+value = 0.07
+rule_text = "0.07"
+citation = "12 CFR 217.34, Table 1, column: Precious metals (except gold), row: One year or less"
+status = "SOURCED"
+
+[us_final_rule_current.cem.table_1.precious_metals_except_gold.over_one_to_five_years]
+value = 0.07
+rule_text = "0.07"
+citation = "12 CFR 217.34, Table 1, column: Precious metals (except gold), row: Greater than one year and less than or equal to five years"
+status = "SOURCED"
+
+[us_final_rule_current.cem.table_1.precious_metals_except_gold.over_five_years]
+value = 0.08
+rule_text = "0.08"
+citation = "12 CFR 217.34, Table 1, column: Precious metals (except gold), row: Greater than five years"
+status = "SOURCED"
+
+[us_final_rule_current.cem.table_1.other.one_year_or_less]
+value = 0.10
+rule_text = "0.10"
+citation = "12 CFR 217.34, Table 1, column: Other, row: One year or less"
+status = "SOURCED"
+
+[us_final_rule_current.cem.table_1.other.over_one_to_five_years]
+value = 0.12
+rule_text = "0.12"
+citation = "12 CFR 217.34, Table 1, column: Other, row: Greater than one year and less than or equal to five years"
+status = "SOURCED"
+
+[us_final_rule_current.cem.table_1.other.over_five_years]
+value = 0.15
+rule_text = "0.15"
+citation = "12 CFR 217.34, Table 1, column: Other, row: Greater than five years"
+status = "SOURCED"
+
+[us_final_rule_current.cem.interest_rate_reset_minimum_conversion_factor]
+value = 0.005
+rule_text = "For an interest rate derivative contract with a remaining maturity of greater than one year that meets these criteria, the minimum conversion factor is 0.005"
+citation = "12 CFR 217.34, Table 1, footnote 2"
+status = "SOURCED"
+
+# --- Netting formula: Anet = (0.4 x Agross) + (0.6 x NGR x Agross) ---
+
+[us_final_rule_current.cem.netting_gross_weight]
+value = 0.4
+rule_text = "Anet = (0.4 x Agross) + (0.6 x NGR x Agross)"
+citation = "12 CFR 217.34(b)(2)(ii)"
+status = "SOURCED"
+
+[us_final_rule_current.cem.netting_ngr_weight]
+value = 0.6
+rule_text = "Anet = (0.4 x Agross) + (0.6 x NGR x Agross)"
+citation = "12 CFR 217.34(b)(2)(ii)"
+status = "SOURCED"
+
+[us_final_rule_current.cem.client_facing_scaling_factor]
+value = 0.707107
+rule_text = "multiplied by the scaling factor the square root of 1/2 (which equals 0.707107)"
+citation = "12 CFR 217.34(f)"
+status = "SOURCED"
