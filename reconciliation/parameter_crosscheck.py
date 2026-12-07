@@ -74,11 +74,15 @@ def _compare_asset_classes(settings_value, raw):
 
 
 def _compare_commodity_sets(settings_value, raw):
-    return "no", (
-        "Workbook splits Electricity into its own hedging set (five sets). The rule defines four "
-        "commodity hedging sets (energy, metal, agricultural, other); Table 3 lists Electricity "
-        "as a type within Energy."
+    workbook_sets = {str(x).strip().lower() for x in raw}
+    ok = workbook_sets == set(settings_value)
+    note = (
+        "Distinct hedging sets in 3_SF column G (the mapping 8a_AddOnGrids AN and AX use since "
+        "workbook v1.3), compared case-insensitively."
     )
+    if not ok:
+        note += f" Workbook sets: {sorted(workbook_sets)}; rule sets: {sorted(settings_value)}."
+    return ("yes" if ok else "no"), note
 
 
 def _compare_cem_bucket_1(settings_value, raw):
@@ -127,7 +131,7 @@ def build_mapping() -> list[tuple[str, Source]]:
     m: list[tuple[str, Source]] = [
         (SA + "asset_classes", Source("labels", "2_Subledger", "E4:E5203", compare=_compare_asset_classes)),
         (SA + "commodity_hedging_set_categories",
-         Source("value", "5_Corr_HedgingSets", "B9", compare=_compare_commodity_sets)),
+         Source("labels", "3_SF", "G14:G18", compare=_compare_commodity_sets)),
         (SA + "alpha", V("1_Calibration", "B6")),
         (SA + "alpha_commercial_end_user", NONE("Workbook applies alpha 1.4 to every netting set.")),
         (SA + "pfe_multiplier_floor", V("1_Calibration", "B7")),
