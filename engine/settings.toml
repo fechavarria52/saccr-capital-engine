@@ -28,15 +28,18 @@
 #   https://www.ecfr.gov/current/title-12/section-217.132
 #   https://www.ecfr.gov/current/title-12/section-217.34
 #
-# Why some values are TO_VERIFY:
-#   In the eCFR, several SA-CCR formulas are published only as images (the PFE
-#   multiplier, interest rate Formula 1, supervisory duration, the maturity
-#   factor formulas, the option delta formulas in Table 2, and the CDO tranche
-#   delta). ecfr.gov blocked automated download of those images, so the
-#   constants inside them could not be read from the source. They are left
-#   empty until a person confirms them from the official text. When checking
-#   each image, also note any further constant it contains (for example a
-#   floor or cap) and add it here.
+# Values confirmed from the Federal Register (7 Dec 2026):
+#   Several SA-CCR formulas are published only as images in the eCFR (the PFE
+#   multiplier, interest rate Formula 1, supervisory duration and the maturity
+#   factor formulas). ecfr.gov blocked automated download of those images, so
+#   the constants were read from the Federal Register pages instead: 85 FR 4421
+#   to 4425 (the January 2020 final rule) and 85 FR 57961 (the 17 September 2020
+#   correction, which replaced the supervisory duration formula). A second-line
+#   audit (7 Dec 2026) confirmed each value, and confirmed that the current eCFR
+#   text is unchanged since the correction. Where the rule prints a combined
+#   constant (1.9, 1.4, 0.6, 3/2) the entry carries a 'note' field explaining how
+#   the engine value is derived. The supervisory duration floor (0.04) is a
+#   constant inside the same corrected formula and has its own key.
 #
 # Rule versions:
 #   Everything below sits under "us_final_rule_current". Later rule versions,
@@ -82,16 +85,17 @@ status = "SOURCED"
 # --- PFE multiplier ---
 
 [us_final_rule_current.sa_ccr.pfe_multiplier_floor]
-value = ""
-rule_text = "PFE multiplier formula is published as an image (er24ja20.026); image download was blocked"
-citation = "12 CFR 217.132(c)(7)(i)"
-status = "TO_VERIFY"
+value = 0.05
+rule_text = "multiplier = min{1; 0.05 + 0.95 x exp[(V - C) / (1.9 x A)]}; the 0.05 is the floor"
+citation = "12 CFR 217.132(c)(7)(i); 85 FR 4421"
+status = "SOURCED"
 
 [us_final_rule_current.sa_ccr.pfe_multiplier_exponent_denominator_factor]
-value = ""
-rule_text = "the constant multiplying (1 - floor) x A in the denominator of the exponent; formula image er24ja20.026 not readable"
-citation = "12 CFR 217.132(c)(7)(i)"
-status = "TO_VERIFY"
+value = 2
+rule_text = "the rule prints 1.9 in the exponent denominator, which is 2 x 0.95 (2 x (1 - floor)); the engine uses 2 x (1 - floor) x A"
+citation = "12 CFR 217.132(c)(7)(i); 85 FR 4421"
+status = "SOURCED"
+note = "derived: printed 1.9 = 2 x (1 - 0.05)"
 
 # --- Interest rate hedging set: maturity buckets and Formula 1 correlations ---
 
@@ -108,36 +112,45 @@ citation = "12 CFR 217.132(c)(8)(i)"
 status = "SOURCED"
 
 [us_final_rule_current.sa_ccr.ir_correlation_bucket_1_2]
-value = ""
-rule_text = "Formula 1 is published as an image (er24ja20.027); image download was blocked"
-citation = "12 CFR 217.132(c)(8)(i)(A)"
-status = "TO_VERIFY"
+value = 0.7
+rule_text = "Formula 1 prints 1.4 x AddOnTB1 x AddOnTB2, which is 2 x 0.7"
+citation = "12 CFR 217.132(c)(8)(i)(A); 85 FR 4422"
+status = "SOURCED"
+note = "derived: printed 1.4 = 2 x 0.7"
 
 [us_final_rule_current.sa_ccr.ir_correlation_bucket_2_3]
-value = ""
-rule_text = "Formula 1 is published as an image (er24ja20.027); image download was blocked"
-citation = "12 CFR 217.132(c)(8)(i)(A)"
-status = "TO_VERIFY"
+value = 0.7
+rule_text = "Formula 1 prints 1.4 x AddOnTB2 x AddOnTB3, which is 2 x 0.7"
+citation = "12 CFR 217.132(c)(8)(i)(A); 85 FR 4422"
+status = "SOURCED"
+note = "derived: printed 1.4 = 2 x 0.7"
 
 [us_final_rule_current.sa_ccr.ir_correlation_bucket_1_3]
-value = ""
-rule_text = "Formula 1 is published as an image (er24ja20.027); image download was blocked"
-citation = "12 CFR 217.132(c)(8)(i)(A)"
-status = "TO_VERIFY"
+value = 0.3
+rule_text = "Formula 1 prints 0.6 x AddOnTB1 x AddOnTB3, which is 2 x 0.3"
+citation = "12 CFR 217.132(c)(8)(i)(A); 85 FR 4422"
+status = "SOURCED"
+note = "derived: printed 0.6 = 2 x 0.3"
 
 # --- Supervisory duration (interest rate and credit adjusted notional) ---
 
 [us_final_rule_current.sa_ccr.supervisory_duration_rate]
-value = ""
-rule_text = "supervisory duration formula is published as an image (er17se20.013); image download was blocked"
-citation = "12 CFR 217.132(c)(9)(ii)(A)(1)"
-status = "TO_VERIFY"
+value = 0.05
+rule_text = "SD = max{ [exp(-0.05 x S/250) - exp(-0.05 x E/250)] / 0.05 ; 0.04 } (corrected formula, image er17se20.013)"
+citation = "12 CFR 217.132(c)(9)(ii)(A)(1); 85 FR 57961"
+status = "SOURCED"
 
 [us_final_rule_current.sa_ccr.supervisory_duration_business_days_per_year]
-value = ""
-rule_text = "S and E are measured in business days; the conversion to years is inside image er17se20.013"
-citation = "12 CFR 217.132(c)(9)(ii)(A)(1)"
-status = "TO_VERIFY"
+value = 250
+rule_text = "S and E are business days; the formula divides by 250 business days (corrected formula, image er17se20.013)"
+citation = "12 CFR 217.132(c)(9)(ii)(A)(1); 85 FR 57961"
+status = "SOURCED"
+
+[us_final_rule_current.sa_ccr.supervisory_duration_floor]
+value = 0.04
+rule_text = "the supervisory duration is floored at 0.04, ten business days out of 250 (2020 preamble)"
+citation = "12 CFR 217.132(c)(9)(ii)(A)(1); 85 FR 57961"
+status = "SOURCED"
 
 # --- Supervisory delta ---
 
@@ -174,16 +187,17 @@ status = "SOURCED"
 # --- Maturity factor: margined (subject to a variation margin agreement) ---
 
 [us_final_rule_current.sa_ccr.maturity_factor_margined_coefficient]
-value = ""
-rule_text = "margined maturity factor formula is published as an image (er24ja20.033); image download was blocked"
-citation = "12 CFR 217.132(c)(9)(iv)(A)(1)"
-status = "TO_VERIFY"
+value = 1.5
+rule_text = "MF = 3/2 x sqrt(MPOR / 250 business days), printed as the fraction 3/2"
+citation = "12 CFR 217.132(c)(9)(iv)(A)(1); 85 FR 4424"
+status = "SOURCED"
+note = "printed as 3/2"
 
 [us_final_rule_current.sa_ccr.maturity_factor_margined_business_days_per_year]
-value = ""
-rule_text = "MPOR is in business days; the conversion to years is inside image er24ja20.033"
-citation = "12 CFR 217.132(c)(9)(iv)(A)(1)"
-status = "TO_VERIFY"
+value = 250
+rule_text = "MPOR in business days divided by 250 business days"
+citation = "12 CFR 217.132(c)(9)(iv)(A)(1); 85 FR 4424"
+status = "SOURCED"
 
 # --- Margin period of risk (MPOR) floors ---
 
@@ -244,16 +258,16 @@ citation = "12 CFR 217.132(c)(9)(iv)(B)"
 status = "SOURCED"
 
 [us_final_rule_current.sa_ccr.maturity_factor_unmargined_cap_business_days]
-value = ""
-rule_text = "unmargined maturity factor formula is published as an image (er24ja20.034); image download was blocked"
-citation = "12 CFR 217.132(c)(9)(iv)(B)"
-status = "TO_VERIFY"
+value = 250
+rule_text = "MF = sqrt( min{M ; 250 business days} / 250 business days )"
+citation = "12 CFR 217.132(c)(9)(iv)(B); 85 FR 4425"
+status = "SOURCED"
 
 [us_final_rule_current.sa_ccr.maturity_factor_unmargined_business_days_per_year]
-value = ""
-rule_text = "the conversion of M to years is inside image er24ja20.034"
-citation = "12 CFR 217.132(c)(9)(iv)(B)"
-status = "TO_VERIFY"
+value = 250
+rule_text = "M in business days divided by 250 business days"
+citation = "12 CFR 217.132(c)(9)(iv)(B); 85 FR 4425"
+status = "SOURCED"
 
 # --- Table 3 footnote 1: basis and volatility hedging sets ---
 
