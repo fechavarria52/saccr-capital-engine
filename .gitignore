@@ -1,0 +1,30 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+.venv/
+venv/
+env/
+.env
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+.ipynb_checkpoints/
+
+# Run outputs (keep the folder README)
+runs/*
+!runs/README.md
+
+# Excel lock files
+~$*.xlsx
+
+# OS and editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
